@@ -1,0 +1,7 @@
+name = "b2-proxy-worker"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+
+# dev bindings (nếu cần)
+# account_id is required to publish
+account_id = "a5a59691629a572fe2e922a6f6a47dfd"
