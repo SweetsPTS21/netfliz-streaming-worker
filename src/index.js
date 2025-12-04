@@ -20,9 +20,9 @@ export default {
             return new Response(null, {headers: corsHeaders})
         }
 
-        const path = url.pathname.replace(/^\/stream\//, '/') // e.g. /movies/51/original/playlist.m3u8
+        const path = url.pathname.replace(/^\/stream\//, '') // e.g. /movies/51/original/playlist.m3u8
         // Parse path: /movies/{movieId}/{quality}/{file}
-        const pathMatch = path.match(/^\/movies\/([^\/]+)\/(.+)$/)
+        const pathMatch = path.match(/^movies\/([^\/]+)\/(.+)$/)
         if (!pathMatch) {
             return new Response('Invalid path', {status: 400})
         }
