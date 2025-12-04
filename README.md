@@ -1,2 +1,2 @@
-## Simple proxy worker for Cloudflare Pages
-This worker is used to proxy requests to Backblaze B2 storage.
+## Streaming worker
+This worker is used for streaming video from B2 storage
