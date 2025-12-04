@@ -1,9 +1,11 @@
 // Cloudflare Worker for video streaming with caching
-import {addCorsHeaders} from "./utils";
+import {addCorsHeaders, sign} from "./utils";
 
 export default {
     async fetch(request, env) {
-        const B2_BUCKET_URL = env.BACKBLAZE_S3_ENDPOINT || "https://s3.us-west-004.backblazeb2.com"
+        const bucketUrl = env.BACKBLAZE_S3_ENDPOINT || "https://s3.us-west-004.backblazeb2.com"
+        const endpoint = env.BACKEND_API_ENDPOINT || 'https://api.swpts.site'
+        const secret = env.WORKER_SECRET || 'worker-secret'
 
         const url = new URL(request.url)
 
@@ -19,16 +21,31 @@ export default {
             return new Response(null, {headers: corsHeaders})
         }
 
+        const path = url.pathname.replace(/^\/stream\//, '') // e.g. /movies/51/original/playlist.m3u8
         // Parse path: /movies/{movieId}/{quality}/{file}
-        const pathMatch = url.pathname.match(/^\/movies\/([^\/]+)\/(.+)$/)
+        const pathMatch = path.match(/^\/movies\/([^\/]+)\/(.+)$/)
         if (!pathMatch) {
             return new Response('Invalid path', {status: 400})
         }
 
-        const [, movieId, filePath] = pathMatch
+        // key = path
+        if (!path) return new Response('missing key', {status: 400});
+        const timestamp = Math.floor(Date.now() / 1000).toString(); // seconds
+        const signature = await sign(path, timestamp, secret);
 
-        // B2 configuration
-        const b2Url = `${B2_BUCKET_URL}/movies/${movieId}/${filePath}`
+        // Lấy presigned URL từ backend
+        const presignRes = await fetch(`${endpoint}/api/v1/file/presign-url?key=${encodeURIComponent(key)}`, {
+            method: 'GET',
+            headers: {
+                'X-Worker-Timestamp': timestamp,
+                'X-Worker-Signature': signature,
+                'X-Worker-Id': 'worker-v1'
+            }
+        })
+        if (!presignRes.ok) return new Response('Presign failed', {status: 502})
+        const {success, data} = await presignRes.json()
+        if (!success) return new Response('Presign failed', {status: 502})
+        const {url: presignedUrl, expires: presignedExpires} = data
 
         // Check cache first
         const cache = caches.default
@@ -43,7 +60,7 @@ export default {
         console.log('Cache MISS:', url.pathname)
 
         // Fetch from B2
-        const b2Response = await fetch(b2Url, {
+        const b2Response = await fetch(presignedUrl, {
             headers: {
                 'Range': request.headers.get('Range') || ''
             }
@@ -57,8 +74,8 @@ export default {
         const responseToCache = b2Response.clone()
 
         // Determine cache TTL based on file type
-        const isPlaylist = filePath.endsWith('.m3u8')
-        const isSegment = filePath.endsWith('.ts')
+        const isPlaylist = path.endsWith('.m3u8')
+        const isSegment = path.endsWith('.ts')
 
         let cacheTTL = 0
         if (isPlaylist) {
