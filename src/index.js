@@ -3,7 +3,6 @@ import {addCorsHeaders, sign} from "./utils";
 
 export default {
     async fetch(request, env) {
-        const bucketUrl = env.BACKBLAZE_S3_ENDPOINT || "https://s3.us-west-004.backblazeb2.com"
         const endpoint = env.BACKEND_API_ENDPOINT || 'https://api.swpts.site'
         const secret = env.WORKER_SECRET || 'worker-secret'
 
