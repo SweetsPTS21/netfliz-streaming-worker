@@ -1,4 +1,4 @@
-name = "video-streaming-worker"
+name = "netfliz-streaming-worker"
 main = "src/index.js"
 compatibility_date = "2025-12-04"
 
