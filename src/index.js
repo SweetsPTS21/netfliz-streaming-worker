@@ -33,7 +33,7 @@ export default {
         const signature = await sign(path, timestamp, secret);
 
         // Lấy presigned URL từ backend
-        const presignRes = await fetch(`${endpoint}/api/v1/file/presign-url?key=${encodeURIComponent(key)}`, {
+        const presignRes = await fetch(`${endpoint}/api/v1/file/presign-url?key=${encodeURIComponent(path)}`, {
             method: 'GET',
             headers: {
                 'X-Worker-Timestamp': timestamp,
