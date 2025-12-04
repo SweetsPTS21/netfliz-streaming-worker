@@ -2,7 +2,7 @@
 import {addCorsHeaders, sign} from "./utils";
 
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, event) {
         const endpoint = env.BACKEND_API_ENDPOINT || 'https://api.swpts.site'
         const secret = env.WORKER_SECRET || 'worker-secret'
 
